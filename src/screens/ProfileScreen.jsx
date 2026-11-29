@@ -6,8 +6,8 @@ import { useAuth } from '../context/useAuth';
 export default function ProfileScreen() {
     const { user, logout } = useAuth();
     if (!user) return null;
-    const name = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
-    const initials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}` || user.email[0];
+    const name = `${user.firstName} ${user.lastName}`;
+    const initials = user.firstName[0] + user.lastName[0];
 
     return (
         <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>

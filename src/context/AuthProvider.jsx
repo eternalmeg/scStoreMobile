@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as authService from '../services/authService';
+import * as profileService from '../services/profileService';
 import { AuthContext } from './AuthContext';
 
 const TOKEN_KEY = 'scstore.accessToken';
@@ -168,6 +169,21 @@ export function AuthProvider({ children }) {
         }
     }
 
+    async function updateProfile(data) {
+        if (!user || !token) {
+            throw new Error('Please log in to edit your profile.');
+        }
+        const id = operationId.current;
+        const updatedUser = await profileService.updateProfile(data, token);
+        if (id !== operationId.current) return false;
+        if (updatedUser._id !== user._id) {
+            throw new Error('Could not update your profile. Please try again.');
+        }
+        operationId.current += 1;
+        setUser(updatedUser);
+        return true;
+    }
+
     function retry() {
         if (retryLogout.current) {
             return logout();
@@ -176,7 +192,7 @@ export function AuthProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user, token, loading, error, login, register, logout, retry }}>
+        <AuthContext.Provider value={{ user, token, loading, error, login, register, logout, retry, updateProfile }}>
             {children}
         </AuthContext.Provider>
     );
