@@ -22,7 +22,9 @@ export default function ProductDetailsScreen() {
     const operationId = useRef(0);
 
     useEffect(() => {
-        if (!isFocused) return;
+        if (!isFocused) {
+            return;
+        }
         operationId.current += 1;
         let active = true;
 
@@ -33,21 +35,35 @@ export default function ProductDetailsScreen() {
             setReviews([]);
             setActiveImage(0);
             try {
-                if (typeof productId !== 'string' || !/^[a-f\d]{24}$/i.test(productId)) return;
-                const result = await reviewService.getProductReviews(productId);
-                if (active) {
-                    setProduct(result.product);
-                    setReviews(result.reviews);
+                if (typeof productId !== 'string' || !productId) {
+                    return;
                 }
+                const result = await reviewService.getProductReviews(productId);
+                if (!active) {
+                    return;
+                }
+                setProduct(result.product);
+                setReviews(result.reviews);
             } catch (err) {
-                if (active && err.status !== 404) setError(err.message);
+                if (!active) {
+                    return;
+                }
+                if (err.status === 400 || err.status === 404) {
+                    return;
+                }
+                setError(err.message);
             } finally {
-                if (active) setLoading(false);
+                if (active) {
+                    setLoading(false);
+                }
             }
         }
 
         loadProduct();
-        return () => { active = false; operationId.current += 1; };
+        return () => {
+            active = false;
+            operationId.current += 1;
+        };
     }, [productId, attempt, isFocused]);
 
     async function handleAddToCart() {
