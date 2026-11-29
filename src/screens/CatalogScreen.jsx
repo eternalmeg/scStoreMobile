@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Picker } from '@react-native-picker/picker';
 import * as productService from '../services/productService';
 
 export default function CatalogScreen() {
     const [products, setProducts] = useState([]);
     const [search, setSearch] = useState('');
     const [activeCategory, setActiveCategory] = useState('All');
+    const [sortOrder, setSortOrder] = useState('default');
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
@@ -70,6 +72,12 @@ export default function CatalogScreen() {
         const text = [product.brand, product.model, product.category, product.shortDescription, product.description].join(' ').toLowerCase();
         return text.includes(query);
     });
+    const sortedProducts = [...filteredProducts];
+    if (sortOrder === 'priceAscending') {
+        sortedProducts.sort((a, b) => a.price - b.price);
+    } else if (sortOrder === 'priceDescending') {
+        sortedProducts.sort((a, b) => b.price - a.price);
+    }
 
     return (
         <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -146,6 +154,21 @@ export default function CatalogScreen() {
                     ))}
                 </View>
 
+                <View style={styles.sortControl}>
+                    <Picker
+                        selectedValue={sortOrder}
+                        onValueChange={setSortOrder}
+                        style={styles.sortPicker}
+                        mode="dropdown"
+                        dropdownIconColor="#946A00"
+                        accessibilityLabel="Sort products"
+                    >
+                        <Picker.Item label="Default" value="default" />
+                        <Picker.Item label="Price: low to high" value="priceAscending" />
+                        <Picker.Item label="Price: high to low" value="priceDescending" />
+                    </Picker>
+                </View>
+
                 {loading && <ActivityIndicator style={styles.status} size="large" color="#946A00" accessibilityLabel="Loading products" />}
                 {error ? (
                     <View style={styles.status}>
@@ -161,7 +184,7 @@ export default function CatalogScreen() {
                     </Text>
                 )}
                 {!loading && !error && <View style={styles.grid}>
-                    {filteredProducts.map((product) => (
+                    {sortedProducts.map((product) => (
                         <Link key={product._id} href={{ pathname: '/catalog/[productId]', params: { productId: product._id } }} asChild>
                             <Pressable style={styles.card} accessibilityRole="button" accessibilityLabel={`View ${product.brand} ${product.model}`}>
                                 <View style={styles.imageFrame}>
@@ -353,6 +376,15 @@ const styles = StyleSheet.create({
     },
     activeCategoryText: {
         color: '#FFFFFF',
+    },
+    sortControl: {
+        marginBottom: 20,
+        borderWidth: 1,
+        borderColor: '#D5D5D5',
+        borderRadius: 12,
+    },
+    sortPicker: {
+        color: '#333333',
     },
     grid: {
         flexDirection: 'row',
