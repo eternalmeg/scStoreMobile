@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import { AuthProvider } from '../context/AuthProvider';
 import { useAuth } from '../context/useAuth';
+import { CartProvider } from '../context/CartProvider';
 
 function Navigation() {
     const { user, token, loading, error, retry } = useAuth();
@@ -30,15 +31,17 @@ function Navigation() {
 
     const isLoggedIn = Boolean(user && token);
     return (
-        <Stack id={undefined} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } }}>
-            <Stack.Protected guard={!isLoggedIn} redirectTo="/catalog">
-                <Stack.Screen name="index" options={{ title: 'Log in' }} />
-                <Stack.Screen name="register" options={{ title: 'Create an account' }} />
-            </Stack.Protected>
-            <Stack.Protected guard={isLoggedIn} redirectTo="/">
-                <Stack.Screen name="(protected)" />
-            </Stack.Protected>
-        </Stack>
+        <CartProvider key={user?._id || 'guest'}>
+            <Stack id={undefined} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } }}>
+                <Stack.Protected guard={!isLoggedIn} redirectTo="/catalog">
+                    <Stack.Screen name="index" options={{ title: 'Log in' }} />
+                    <Stack.Screen name="register" options={{ title: 'Create an account' }} />
+                </Stack.Protected>
+                <Stack.Protected guard={isLoggedIn} redirectTo="/">
+                    <Stack.Screen name="(protected)" />
+                </Stack.Protected>
+            </Stack>
+        </CartProvider>
     );
 }
 

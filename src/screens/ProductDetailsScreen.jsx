@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Link, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import * as reviewService from '../services/reviewService';
+import { useCart } from '../context/useCart';
 
 const stars = [1, 2, 3, 4, 5];
 
@@ -17,9 +18,12 @@ export default function ProductDetailsScreen() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
+    const { addToCart, loading: cartLoading, ready: cartReady, busy: cartBusy, error: cartError, reload: reloadCart, cleanupPending, finishCheckout } = useCart();
+    const operationId = useRef(0);
 
     useEffect(() => {
         if (!isFocused) return;
+        operationId.current += 1;
         let active = true;
 
         async function loadProduct() {
@@ -43,8 +47,15 @@ export default function ProductDetailsScreen() {
         }
 
         loadProduct();
-        return () => { active = false; };
+        return () => { active = false; operationId.current += 1; };
     }, [productId, attempt, isFocused]);
+
+    async function handleAddToCart() {
+        if (!product || cartLoading || cartBusy || !cartReady || cleanupPending || product.quantity === 0) return;
+        const id = operationId.current;
+        const added = await addToCart(product);
+        if (added && id === operationId.current) router.navigate('/cart');
+    }
 
     if (loading || error || !product) {
         let message = 'Product not found';
@@ -216,17 +227,35 @@ export default function ProductDetailsScreen() {
                     ) : <Text style={styles.reviewComment}>No reviews yet.</Text>}
                 </View>
 
-                <Link href="/cart" asChild>
-                    <Pressable style={styles.addToCart} accessibilityRole="button">
-                        <Text style={styles.addToCartText}>Add to cart</Text>
+                {cartError ? <Text style={styles.cartError} accessibilityRole="alert">{cartError}</Text> : null}
+                {cleanupPending && (
+                    <Pressable onPress={() => { void finishCheckout(); }} disabled={cartBusy} accessibilityRole="button">
+                        <Text style={styles.seeAll}>Clear purchased items</Text>
                     </Pressable>
-                </Link>
+                )}
+                {!cartReady && !cartLoading && (
+                    <Pressable onPress={() => { void reloadCart(); }} accessibilityRole="button">
+                        <Text style={styles.seeAll}>Try loading cart again</Text>
+                    </Pressable>
+                )}
+                <Pressable style={[styles.addToCart, (cartLoading || cartBusy || !cartReady || cleanupPending || product.quantity === 0) && styles.disabledButton]} onPress={handleAddToCart} disabled={cartLoading || cartBusy || !cartReady || cleanupPending || product.quantity === 0} accessibilityRole="button">
+                    <Text style={styles.addToCartText}>{product.quantity === 0 ? 'Out of stock' : cartBusy ? 'Adding...' : 'Add to cart'}</Text>
+                </Pressable>
             </ScrollView>
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
+    cartError: {
+        fontSize: 14,
+        lineHeight: 22,
+        color: '#B42318',
+        marginTop: 16,
+    },
+    disabledButton: {
+        opacity: 0.65,
+    },
     reviewImage: {
         width: '72%',
         height: 140,
