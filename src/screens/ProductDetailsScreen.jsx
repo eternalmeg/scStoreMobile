@@ -15,6 +15,7 @@ export default function ProductDetailsScreen() {
     const isFocused = useIsFocused();
     const [product, setProduct] = useState(null);
     const [reviews, setReviews] = useState([]);
+    const [avatarError, setAvatarError] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
@@ -33,6 +34,7 @@ export default function ProductDetailsScreen() {
             setError('');
             setProduct(null);
             setReviews([]);
+            setAvatarError('');
             setActiveImage(0);
             try {
                 if (typeof productId !== 'string' || !productId) {
@@ -89,6 +91,7 @@ export default function ProductDetailsScreen() {
         );
     }
     const name = `${product.brand} ${product.model}`;
+    const latestReview = reviews[0];
     let images = [];
     if (Array.isArray(product.images)) {
         images = product.images.filter(image => typeof image === 'string' && image.trim());
@@ -223,21 +226,36 @@ export default function ProductDetailsScreen() {
                         <Link href={{ pathname: '/catalog/[productId]/reviews', params: { productId: product._id, productName: name } }} style={styles.seeAll}>See all ›</Link>
                     </View>
 
-                    {reviews.length > 0 ? (
+                    {latestReview ? (
                         <View>
-                            <Text style={styles.reviewAuthor}>
-                                {[reviews[0].user?.firstName, reviews[0].user?.lastName].filter(Boolean).join(' ') || 'Customer'}
-                            </Text>
-                            <View style={styles.stars} accessible accessibilityLabel={`${reviews[0].rating} out of 5 stars`}>
+                            <View style={styles.reviewAuthorRow}>
+                                <View style={styles.reviewAvatar}>
+                                    {latestReview.user?.avatarUrl && avatarError !== latestReview.user.avatarUrl ? (
+                                        <Image
+                                            source={{ uri: latestReview.user.avatarUrl }}
+                                            style={styles.reviewAvatar}
+                                            resizeMode="cover"
+                                            accessibilityLabel="Review author photo"
+                                            onError={() => setAvatarError(latestReview.user.avatarUrl)}
+                                        />
+                                    ) : <Text style={styles.reviewInitials}>
+                                        {latestReview.user?.firstName?.[0] || '?'}{latestReview.user?.lastName?.[0] || ''}
+                                    </Text>}
+                                </View>
+                                <Text style={styles.reviewAuthor}>
+                                    {[latestReview.user?.firstName, latestReview.user?.lastName].filter(Boolean).join(' ') || 'Customer'}
+                                </Text>
+                            </View>
+                            <View style={styles.stars} accessible accessibilityLabel={`${latestReview.rating} out of 5 stars`}>
                                 {stars.map(star => (
-                                    <Text key={star} style={[styles.star, star > reviews[0].rating && styles.emptyStar]}>
-                                        {star <= reviews[0].rating ? '★' : '☆'}
+                                    <Text key={star} style={[styles.star, star > latestReview.rating && styles.emptyStar]}>
+                                        {star <= latestReview.rating ? '★' : '☆'}
                                     </Text>
                                 ))}
                             </View>
-                            <Text style={styles.reviewComment}>{reviews[0].comment}</Text>
-                            {reviews[0].imageUrl ? (
-                                <Image source={{ uri: reviews[0].imageUrl }} style={styles.reviewImage} resizeMode="contain" accessibilityLabel="Review photo" />
+                            <Text style={styles.reviewComment}>{latestReview.comment}</Text>
+                            {latestReview.imageUrl ? (
+                                <Image source={{ uri: latestReview.imageUrl }} style={styles.reviewImage} resizeMode="contain" accessibilityLabel="Review photo" />
                             ) : null}
                         </View>
                     ) : <Text style={styles.reviewComment}>No reviews yet.</Text>}
@@ -263,6 +281,26 @@ export default function ProductDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
+    reviewAuthorRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        marginBottom: 6,
+    },
+    reviewAvatar: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        flexShrink: 0,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#F0ECE3',
+    },
+    reviewInitials: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: '#333333',
+    },
     cartError: {
         fontSize: 14,
         lineHeight: 22,

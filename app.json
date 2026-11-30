@@ -30,8 +30,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow scStore to select a photo for your review.",
-          "cameraPermission": "Allow scStore to take a photo for your review.",
+          "photosPermission": "Allow scStore to select a photo for your review or profile.",
+          "cameraPermission": "Allow scStore to take a photo for your review or profile.",
           "microphonePermission": false
         }
       ]

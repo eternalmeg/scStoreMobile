@@ -10,6 +10,7 @@ function readProfile(user) {
         firstName: typeof user.firstName === 'string' ? user.firstName : '',
         lastName: typeof user.lastName === 'string' ? user.lastName : '',
         phone: typeof user.phone === 'string' ? user.phone : '',
+        avatarUrl: typeof user.avatarUrl === 'string' ? user.avatarUrl : '',
         role: typeof user.role === 'string' ? user.role : 'user',
     };
 }
@@ -24,6 +25,7 @@ export async function updateProfile(data, token) {
             firstName: data.firstName,
             lastName: data.lastName,
             phone: data.phone,
+            avatarUrl: data.avatarUrl,
         }, token);
         return readProfile(user);
     } catch (error) {

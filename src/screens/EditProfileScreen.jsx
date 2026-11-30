@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router, useIsFocused } from 'expo-router';
 import { useAuth } from '../context/useAuth';
 import * as profileService from '../services/profileService';
+import * as cloudinaryService from '../services/cloudinaryService';
 
 export default function EditProfileScreen() {
     const { user, token, updateProfile } = useAuth();
@@ -18,15 +20,26 @@ export default function EditProfileScreen() {
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [attempt, setAttempt] = useState(0);
+    const [photo, setPhoto] = useState(null);
+    const [choosingPhoto, setChoosingPhoto] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const [photoError, setPhotoError] = useState('');
+    const [needsSettings, setNeedsSettings] = useState(false);
     const saving = useRef(false);
+    const picking = useRef(false);
     const operationId = useRef(0);
 
     useEffect(() => {
         if (!focused) return;
         const id = ++operationId.current;
         saving.current = false;
+        picking.current = false;
         async function loadProfile() {
             setSubmitting(false);
+            setChoosingPhoto(false);
+            setUploading(false);
+            setPhotoError('');
+            setNeedsSettings(false);
             setLoading(true);
             setLoadError('');
             setError('');
@@ -39,6 +52,11 @@ export default function EditProfileScreen() {
                 setLastName(profile.lastName);
                 setPhone(profile.phone);
                 setEmail(profile.email);
+                if (profile.avatarUrl) {
+                    setPhoto({ uri: profile.avatarUrl, uploadedUrl: profile.avatarUrl });
+                } else {
+                    setPhoto(null);
+                }
             } catch (err) {
                 if (id === operationId.current) {
                     setLoadError(err.status === 401 || err.status === 403
@@ -54,10 +72,102 @@ export default function EditProfileScreen() {
     }, [focused, userId, token, attempt]);
 
     const ready = focused && !loading && !loadError && Boolean(userId && token);
+    const busy = submitting || choosingPhoto;
     const initials = `${firstName[0] || ''}${lastName[0] || ''}` || email[0] || '';
 
+    function showPhotoOptions() {
+        if (!ready || saving.current || picking.current) {
+            return;
+        }
+        const id = operationId.current;
+        picking.current = true;
+        setChoosingPhoto(true);
+        setPhotoError('');
+        setNeedsSettings(false);
+        Alert.alert('Profile photo', 'Choose a photo source', [
+            { text: 'Camera', onPress: () => { void pickPhoto('camera', id); } },
+            { text: 'Gallery', onPress: () => { void pickPhoto('gallery', id); } },
+            {
+                text: 'Cancel',
+                style: 'cancel',
+                onPress: () => {
+                    if (id === operationId.current) {
+                        picking.current = false;
+                        setChoosingPhoto(false);
+                    }
+                },
+            },
+        ], { cancelable: false });
+    }
+
+    async function pickPhoto(source, id) {
+        if (id !== operationId.current) {
+            return;
+        }
+        try {
+            if (source === 'camera' || Platform.OS === 'ios') {
+                let permission;
+                if (source === 'camera') {
+                    permission = await ImagePicker.requestCameraPermissionsAsync();
+                } else {
+                    permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+                }
+                if (id !== operationId.current) {
+                    return;
+                }
+                const limitedAccess = 'accessPrivileges' in permission && permission.accessPrivileges === 'limited';
+                if (!permission.granted && !limitedAccess) {
+                    if (source === 'camera') {
+                        setPhotoError('Camera access was denied. Allow access to take a profile photo.');
+                    } else {
+                        setPhotoError('Photo library access was denied. Allow access to choose a profile photo.');
+                    }
+                    setNeedsSettings(!permission.canAskAgain);
+                    return;
+                }
+            }
+            let launchPicker = ImagePicker.launchImageLibraryAsync;
+            if (source === 'camera') {
+                launchPicker = ImagePicker.launchCameraAsync;
+            }
+            const result = await launchPicker({
+                mediaTypes: ['images'],
+                allowsEditing: true,
+                aspect: [1, 1],
+                allowsMultipleSelection: false,
+                quality: 0.8,
+                preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+            });
+            if (id !== operationId.current || result.canceled) {
+                return;
+            }
+            const selected = cloudinaryService.validatePhoto(result.assets[0]);
+            setPhoto(selected);
+        } catch (err) {
+            if (id === operationId.current) {
+                setPhotoError(err.message || 'Could not select a photo. Please try again.');
+            }
+        } finally {
+            if (id === operationId.current) {
+                picking.current = false;
+                setChoosingPhoto(false);
+            }
+        }
+    }
+
+    function removePhoto() {
+        if (saving.current || picking.current) {
+            return;
+        }
+        setPhoto(null);
+        setPhotoError('');
+        setNeedsSettings(false);
+    }
+
     async function handleSave() {
-        if (saving.current || !ready) return;
+        if (saving.current || picking.current || !ready) {
+            return;
+        }
         Keyboard.dismiss();
         setError('');
         const data = { firstName: firstName.trim(), lastName: lastName.trim(), phone: phone.trim() };
@@ -77,6 +187,20 @@ export default function EditProfileScreen() {
         setSubmitting(true);
         const id = operationId.current;
         try {
+            let avatarUrl = '';
+            if (photo) {
+                avatarUrl = photo.uploadedUrl || '';
+                if (!avatarUrl) {
+                    setUploading(true);
+                    avatarUrl = await cloudinaryService.uploadPhoto(photo);
+                    if (id !== operationId.current) {
+                        return;
+                    }
+                    setPhoto(current => ({ ...current, uploadedUrl: avatarUrl }));
+                    setUploading(false);
+                }
+            }
+            data['avatarUrl'] = avatarUrl;
             const saved = await updateProfile(data);
             if (saved && id === operationId.current) router.dismissTo('/profile');
         } catch (err) {
@@ -85,8 +209,16 @@ export default function EditProfileScreen() {
             if (id === operationId.current) {
                 saving.current = false;
                 setSubmitting(false);
+                setUploading(false);
             }
         }
+    }
+
+    let saveText = 'Save changes';
+    if (uploading) {
+        saveText = 'Uploading photo...';
+    } else if (submitting) {
+        saveText = 'Saving...';
     }
 
     return (
@@ -100,7 +232,7 @@ export default function EditProfileScreen() {
                 >
                     <View style={styles.header}>
                         <Link href="/profile" dismissTo asChild>
-                            <Pressable disabled={submitting} accessibilityRole="button" accessibilityLabel="Back to Profile" hitSlop={12}>
+                            <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="Back to Profile" hitSlop={12}>
                                 <Text style={styles.backArrow}>←</Text>
                             </Pressable>
                         </Link>
@@ -109,19 +241,37 @@ export default function EditProfileScreen() {
 
                     <View style={styles.photoSection}>
                         <View style={styles.avatar}>
-                            <Text style={styles.avatarInitials}>
+                            {photo ? (
+                                <Image source={{ uri: photo.uri }} style={styles.avatar} resizeMode="cover" accessibilityLabel="Profile photo preview" />
+                            ) : <Text style={styles.avatarInitials}>
                                 {initials.toUpperCase()}
-                            </Text>
+                            </Text>}
                         </View>
                         <Pressable
-                            style={[styles.changePhotoButton, styles.disabledButton]}
+                            style={[styles.changePhotoButton, (!ready || busy) && styles.disabledButton]}
                             accessibilityRole="button"
-                            accessibilityState={{ disabled: true }}
-                            accessibilityHint="Profile photos are not available yet."
-                            disabled
+                            accessibilityState={{ disabled: !ready || busy }}
+                            onPress={showPhotoOptions}
+                            disabled={!ready || busy}
                         >
                             <Text style={styles.changePhotoText}>Change photo</Text>
                         </Pressable>
+                        {photo && <Pressable style={styles.changePhotoButton} onPress={removePhoto} disabled={!ready || busy} accessibilityRole="button">
+                            <Text style={styles.changePhotoText}>Remove photo</Text>
+                        </Pressable>}
+                        {photoError ? <Text style={styles.error} accessibilityRole="alert">{photoError}</Text> : null}
+                        {needsSettings && <Pressable style={styles.changePhotoButton} onPress={async () => {
+                            const id = operationId.current;
+                            try {
+                                await Linking.openSettings();
+                            } catch {
+                                if (id === operationId.current) {
+                                    setPhotoError('Could not open settings. Open your phone settings to allow access.');
+                                }
+                            }
+                        }} disabled={busy} accessibilityRole="button">
+                            <Text style={styles.changePhotoText}>Open settings</Text>
+                        </Pressable>}
                     </View>
 
                     {loading && <ActivityIndicator size="large" color="#946A00" accessibilityLabel="Loading profile" />}
@@ -140,7 +290,7 @@ export default function EditProfileScreen() {
                                 style={styles.input}
                                 value={firstName}
                                 onChangeText={setFirstName}
-                                editable={!submitting}
+                                editable={!busy}
                                 autoCapitalize="words"
                                 autoCorrect={false}
                                 accessibilityLabel="First name"
@@ -152,7 +302,7 @@ export default function EditProfileScreen() {
                                 style={styles.input}
                                 value={lastName}
                                 onChangeText={setLastName}
-                                editable={!submitting}
+                                editable={!busy}
                                 autoCapitalize="words"
                                 autoCorrect={false}
                                 accessibilityLabel="Last name"
@@ -164,7 +314,7 @@ export default function EditProfileScreen() {
                                 style={styles.input}
                                 value={phone}
                                 onChangeText={setPhone}
-                                editable={!submitting}
+                                editable={!busy}
                                 keyboardType="phone-pad"
                                 accessibilityLabel="Phone"
                             />
@@ -181,11 +331,11 @@ export default function EditProfileScreen() {
                     </View>}
 
                     {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-                    <Pressable style={[styles.saveButton, (!ready || submitting) && styles.disabledButton]} onPress={handleSave} disabled={!ready || submitting} accessibilityRole="button" accessibilityState={{ disabled: !ready || submitting, busy: submitting }}>
-                        <Text style={styles.saveButtonText}>{submitting ? 'Saving...' : 'Save changes'}</Text>
+                    <Pressable style={[styles.saveButton, (!ready || busy) && styles.disabledButton]} onPress={handleSave} disabled={!ready || busy} accessibilityRole="button" accessibilityState={{ disabled: !ready || busy, busy }}>
+                        <Text style={styles.saveButtonText}>{saveText}</Text>
                     </Pressable>
                     <Link href="/profile" dismissTo asChild>
-                        <Pressable style={styles.cancelButton} disabled={submitting} accessibilityRole="button">
+                        <Pressable style={styles.cancelButton} disabled={busy} accessibilityRole="button">
                             <Text style={styles.cancelButtonText}>Cancel</Text>
                         </Pressable>
                     </Link>

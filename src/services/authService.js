@@ -40,6 +40,7 @@ export async function getCurrentUser(token) {
         firstName: '',
         lastName: '',
         phone: '',
+        avatarUrl: '',
         role: 'user',
     };
     if (typeof user.firstName === 'string') {
@@ -53,6 +54,9 @@ export async function getCurrentUser(token) {
     }
     if (typeof user.role === 'string') {
         currentUser.role = user.role;
+    }
+    if (typeof user.avatarUrl === 'string') {
+        currentUser.avatarUrl = user.avatarUrl;
     }
     return currentUser;
 }

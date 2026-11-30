@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { useAuth } from '../context/useAuth';
@@ -17,9 +17,11 @@ export default function ProfileScreen() {
 
                 <View style={styles.profileSummary}>
                     <View style={styles.avatar}>
-                        <Text style={styles.avatarInitials}>
+                        {user.avatarUrl ? (
+                            <Image source={{ uri: user.avatarUrl }} style={styles.avatar} resizeMode="cover" accessibilityLabel="Profile photo" />
+                        ) : <Text style={styles.avatarInitials}>
                             {initials.toUpperCase()}
-                        </Text>
+                        </Text>}
                     </View>
                     <Text style={styles.name}>{name}</Text>
                 </View>

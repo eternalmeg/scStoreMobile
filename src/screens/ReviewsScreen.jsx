@@ -25,6 +25,7 @@ export default function ReviewsScreen() {
     const { user, token } = useAuth();
     const [product, setProduct] = useState(null);
     const [reviews, setReviews] = useState([]);
+    const [avatarErrors, setAvatarErrors] = useState({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [deleteError, setDeleteError] = useState('');
@@ -47,6 +48,7 @@ export default function ReviewsScreen() {
             setDeletingId('');
             setProduct(null);
             setReviews([]);
+            setAvatarErrors({});
             try {
                 if (!validProductId) return;
                 const result = await reviewService.getProductReviews(productId);
@@ -167,9 +169,17 @@ export default function ReviewsScreen() {
                         {reviews.map((review) => (
                             <View key={review._id} style={styles.reviewRow}>
                                 <View style={styles.avatar}>
-                                    <Text style={styles.avatarInitials}>
+                                    {review.user?.avatarUrl && avatarErrors[review._id] !== review.user.avatarUrl ? (
+                                        <Image
+                                            source={{ uri: review.user.avatarUrl }}
+                                            style={styles.avatar}
+                                            resizeMode="cover"
+                                            accessibilityLabel="Review author photo"
+                                            onError={() => setAvatarErrors(current => ({ ...current, [review._id]: review.user.avatarUrl }))}
+                                        />
+                                    ) : <Text style={styles.avatarInitials}>
                                         {review.user?.firstName?.[0] || '?'}{review.user?.lastName?.[0] || ''}
-                                    </Text>
+                                    </Text>}
                                 </View>
 
                                 <View style={styles.reviewContent}>
