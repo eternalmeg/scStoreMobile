@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import * as reviewService from '../services/reviewService';
@@ -16,6 +16,8 @@ export default function ProductDetailsScreen() {
     const [product, setProduct] = useState(null);
     const [reviews, setReviews] = useState([]);
     const [avatarError, setAvatarError] = useState('');
+    const [selectedPhoto, setSelectedPhoto] = useState('');
+    const [photoSizes, setPhotoSizes] = useState({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
@@ -35,6 +37,7 @@ export default function ProductDetailsScreen() {
             setProduct(null);
             setReviews([]);
             setAvatarError('');
+            setSelectedPhoto('');
             setActiveImage(0);
             try {
                 if (typeof productId !== 'string' || !productId) {
@@ -255,7 +258,22 @@ export default function ProductDetailsScreen() {
                             </View>
                             <Text style={styles.reviewComment}>{latestReview.comment}</Text>
                             {latestReview.imageUrl ? (
-                                <Image source={{ uri: latestReview.imageUrl }} style={styles.reviewImage} resizeMode="contain" accessibilityLabel="Review photo" />
+                                <Pressable style={styles.reviewPhotoButton} onPress={() => setSelectedPhoto(latestReview.imageUrl)} accessibilityRole="button" accessibilityLabel="Open review photo">
+                                    <Image
+                                        source={{ uri: latestReview.imageUrl }}
+                                        style={[styles.reviewImage, photoSizes[latestReview.imageUrl]]}
+                                        resizeMode="contain"
+                                        accessibilityLabel="Review photo"
+                                        onLoad={({ nativeEvent }) => {
+                                            const { width, height } = nativeEvent.source;
+                                            const scale = 112 / Math.max(width, height);
+                                            setPhotoSizes(current => ({
+                                                ...current,
+                                                [latestReview.imageUrl]: { width: width * scale, height: height * scale },
+                                            }));
+                                        }}
+                                    />
+                                </Pressable>
                             ) : null}
                         </View>
                     ) : <Text style={styles.reviewComment}>No reviews yet.</Text>}
@@ -276,6 +294,16 @@ export default function ProductDetailsScreen() {
                     <Text style={styles.addToCartText}>{product.quantity === 0 ? 'Out of stock' : cartBusy ? 'Adding...' : 'Add to cart'}</Text>
                 </Pressable>
             </ScrollView>
+            {selectedPhoto ? (
+                <Modal visible transparent animationType="fade" onRequestClose={() => setSelectedPhoto('')}>
+                    <SafeAreaView style={styles.photoModal}>
+                        <Pressable style={styles.closePhotoButton} onPress={() => setSelectedPhoto('')} accessibilityRole="button" accessibilityLabel="Close photo preview">
+                            <Text style={styles.closePhotoText}>Close</Text>
+                        </Pressable>
+                        <Image source={{ uri: selectedPhoto }} style={styles.fullPhoto} resizeMode="contain" accessibilityLabel="Full review photo" />
+                    </SafeAreaView>
+                </Modal>
+            ) : null}
         </SafeAreaView>
     );
 }
@@ -310,12 +338,36 @@ const styles = StyleSheet.create({
     disabledButton: {
         opacity: 0.65,
     },
-    reviewImage: {
-        width: '72%',
-        height: 140,
+    reviewPhotoButton: {
+        alignSelf: 'flex-start',
         marginTop: 12,
+    },
+    reviewImage: {
+        width: 112,
+        height: 112,
         borderRadius: 10,
-        backgroundColor: '#F6F6F6',
+    },
+    photoModal: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.95)',
+        padding: 16,
+    },
+    closePhotoButton: {
+        alignSelf: 'flex-end',
+        minHeight: 44,
+        minWidth: 44,
+        paddingHorizontal: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    closePhotoText: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: '#FFFFFF',
+    },
+    fullPhoto: {
+        flex: 1,
+        width: '100%',
     },
     statusMessage: {
         fontSize: 16,
