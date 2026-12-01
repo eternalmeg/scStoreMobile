@@ -38,7 +38,9 @@
           "cameraPermission": "Allow scStore to take a photo for your review or profile.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-font",
+      "expo-status-bar"
     ],
     "extra": {
       "router": {
