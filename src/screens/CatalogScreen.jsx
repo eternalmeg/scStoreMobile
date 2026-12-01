@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Picker } from '@react-native-picker/picker';
@@ -7,31 +7,56 @@ import * as productService from '../services/productService';
 
 export default function CatalogScreen() {
     const [products, setProducts] = useState([]);
+    const [categories, setCategories] = useState([]);
     const [search, setSearch] = useState('');
+    const [query, setQuery] = useState('');
     const [activeCategory, setActiveCategory] = useState('All');
     const [sortOrder, setSortOrder] = useState('default');
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [pageError, setPageError] = useState('');
+    const requestId = useRef(0);
+    const loadingNext = useRef(false);
+    const list = useRef(null);
 
     useEffect(() => {
-        let active = true;
+        const timer = setTimeout(() => {
+            setQuery(search.trim());
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [search]);
+
+    useEffect(() => {
+        const id = ++requestId.current;
+        loadingNext.current = false;
 
         async function loadProducts() {
+            setProducts([]);
+            setPage(1);
+            setHasMore(false);
+            setLoading(true);
+            setLoadingMore(false);
+            setError('');
+            setPageError('');
+            list.current?.scrollToOffset({ offset: 0, animated: false });
             try {
-                const result = await productService.getAll();
-                if (active) {
-                    setProducts(result);
-                    setError('');
+                const result = await productService.getCatalog({ page: 1, search: query, category: activeCategory, sort: sortOrder });
+                if (id === requestId.current) {
+                    setProducts(result.items);
+                    setCategories(result.categories);
+                    setHasMore(result.hasMore);
                 }
             } catch (err) {
-                if (active) {
-                    setProducts([]);
+                if (id === requestId.current) {
                     setError(err.message);
                 }
             } finally {
-                if (active) {
+                if (id === requestId.current) {
                     setLoading(false);
                     setRefreshing(false);
                 }
@@ -39,171 +64,217 @@ export default function CatalogScreen() {
         }
 
         loadProducts();
-        return () => { active = false; };
-    }, [attempt]);
+        return () => { requestId.current = id + 1; };
+    }, [query, activeCategory, sortOrder, attempt]);
 
     function retry() {
-        if (loading || refreshing) return;
+        if (loading || refreshing) {
+            return;
+        }
         setError('');
         setLoading(true);
-        setAttempt(attempt + 1);
+        setAttempt(current => current + 1);
     }
 
     function refresh() {
-        if (loading || refreshing) return;
+        if (loading || refreshing) {
+            return;
+        }
         setError('');
         setRefreshing(true);
-        setAttempt(attempt + 1);
+        setAttempt(current => current + 1);
     }
 
-    const categories = ['All'];
-    for (const product of products) {
-        if (product.category && !categories.includes(product.category)) {
-            categories.push(product.category);
+    async function loadMore() {
+        if (loadingNext.current || loading || refreshing || error || !hasMore || query !== search.trim()) {
+            return;
+        }
+        const id = requestId.current;
+        loadingNext.current = true;
+        setLoadingMore(true);
+        setPageError('');
+        try {
+            const result = await productService.getCatalog({ page: page + 1, search: query, category: activeCategory, sort: sortOrder });
+            if (id !== requestId.current) {
+                return;
+            }
+            setProducts(current => [
+                ...current,
+                ...result.items.filter(product => !current.some(item => item._id === product._id)),
+            ]);
+            setPage(result.page);
+            setHasMore(result.hasMore);
+        } catch (err) {
+            if (id === requestId.current) {
+                setPageError(err.message);
+            }
+        } finally {
+            if (id === requestId.current) {
+                loadingNext.current = false;
+                setLoadingMore(false);
+            }
         }
     }
-    if (!categories.includes(activeCategory)) {
-        categories.push(activeCategory);
-    }
 
-    const query = search.trim().toLowerCase();
-    const filteredProducts = products.filter(product => {
-        if (activeCategory !== 'All' && product.category !== activeCategory) return false;
-        const text = [product.brand, product.model, product.category, product.shortDescription, product.description].join(' ').toLowerCase();
-        return text.includes(query);
-    });
-    const sortedProducts = [...filteredProducts];
-    if (sortOrder === 'priceAscending') {
-        sortedProducts.sort((a, b) => a.price - b.price);
-    } else if (sortOrder === 'priceDescending') {
-        sortedProducts.sort((a, b) => b.price - a.price);
+    const visibleCategories = ['All', ...categories];
+    if (!visibleCategories.includes(activeCategory)) {
+        visibleCategories.push(activeCategory);
     }
 
     return (
         <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-            <ScrollView
+            <FlatList
+                ref={list}
                 style={styles.screen}
                 contentContainerStyle={styles.content}
                 contentInsetAdjustmentBehavior="never"
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={['#946A00']} tintColor="#946A00" />}
-            >
-                <View style={styles.header}>
-                    <View style={styles.headerBrand}>
-                        <Image
-                            source={require('../../assets/images/logo.png')}
-                            style={styles.logo}
-                            resizeMode="contain"
-                            accessibilityLabel="ETM Service logo"
-                        />
-                        <Text style={styles.title} accessibilityRole="header">SC Store</Text>
-                    </View>
-                    <View style={styles.headerActions}>
-                        <Link href="/profile" style={styles.profileLink}>Profile</Link>
-                        <Link href="/cart" asChild>
-                            <Pressable
-                                style={styles.cartIcon}
-                                hitSlop={12}
-                                accessibilityRole="button"
-                                accessibilityLabel="Shopping cart"
+                data={products}
+                keyExtractor={product => product._id}
+                numColumns={2}
+                columnWrapperStyle={styles.grid}
+                ItemSeparatorComponent={<View style={styles.rowSeparator} />}
+                onEndReached={() => {
+                    if (!pageError) {
+                        void loadMore();
+                    }
+                }}
+                onEndReachedThreshold={0.3}
+                ListHeaderComponent={
+                    <>
+                        <View style={styles.header}>
+                            <View style={styles.headerBrand}>
+                                <Image
+                                    source={require('../../assets/images/logo.png')}
+                                    style={styles.logo}
+                                    resizeMode="contain"
+                                    accessibilityLabel="ETM Service logo"
+                                />
+                                <Text style={styles.title} accessibilityRole="header">SC Store</Text>
+                            </View>
+                            <View style={styles.headerActions}>
+                                <Link href="/profile" style={styles.profileLink}>Profile</Link>
+                                <Link href="/cart" asChild>
+                                    <Pressable
+                                        style={styles.cartIcon}
+                                        hitSlop={12}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Shopping cart"
+                                    >
+                                        <View style={styles.cartHandle} />
+                                        <View style={styles.cartStem} />
+                                        <View style={styles.cartBasket} />
+                                        <View style={[styles.cartWheel, { left: 8 }]} />
+                                        <View style={[styles.cartWheel, { left: 18 }]} />
+                                    </Pressable>
+                                </Link>
+                            </View>
+                        </View>
+
+                        <View style={styles.search}>
+                            <View style={styles.searchIcon} accessible={false}>
+                                <View style={styles.searchIconHandle} />
+                            </View>
+                            <TextInput
+                                style={styles.searchText}
+                                placeholder="Search products"
+                                placeholderTextColor="#777777"
+                                accessibilityLabel="Search products"
+                                value={search}
+                                onChangeText={setSearch}
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                returnKeyType="search"
+                            />
+                        </View>
+
+                        <View style={styles.categories}>
+                            {visibleCategories.map((category) => (
+                                <Pressable
+                                    key={category}
+                                    onPress={() => setActiveCategory(category)}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected: category === activeCategory }}
+                                    style={[styles.category, category === activeCategory && styles.activeCategory]}
+                                >
+                                    <Text style={[
+                                        styles.categoryText,
+                                        category === activeCategory && styles.activeCategoryText,
+                                    ]}>
+                                        {category}
+                                    </Text>
+                                </Pressable>
+                            ))}
+                        </View>
+
+                        <View style={styles.sortControl}>
+                            <Picker
+                                selectedValue={sortOrder}
+                                onValueChange={setSortOrder}
+                                style={styles.sortPicker}
+                                mode="dropdown"
+                                dropdownIconColor="#946A00"
+                                accessibilityLabel="Sort products"
                             >
-                                <View style={styles.cartHandle} />
-                                <View style={styles.cartStem} />
-                                <View style={styles.cartBasket} />
-                                <View style={[styles.cartWheel, { left: 8 }]} />
-                                <View style={[styles.cartWheel, { left: 18 }]} />
-                            </Pressable>
-                        </Link>
-                    </View>
-                </View>
-
-                <View style={styles.search}>
-                    <View style={styles.searchIcon} accessible={false}>
-                        <View style={styles.searchIconHandle} />
-                    </View>
-                    <TextInput
-                        style={styles.searchText}
-                        placeholder="Search products"
-                        placeholderTextColor="#777777"
-                        accessibilityLabel="Search products"
-                        value={search}
-                        onChangeText={setSearch}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        returnKeyType="search"
-                    />
-                </View>
-
-                <View style={styles.categories}>
-                    {categories.map((category) => (
-                        <Pressable
-                            key={category}
-                            onPress={() => setActiveCategory(category)}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: category === activeCategory }}
-                            style={[styles.category, category === activeCategory && styles.activeCategory]}
-                        >
-                            <Text style={[
-                                styles.categoryText,
-                                category === activeCategory && styles.activeCategoryText,
-                            ]}>
-                                {category}
+                                <Picker.Item label="Default" value="default" />
+                                <Picker.Item label="Price: low to high" value="priceAscending" />
+                                <Picker.Item label="Price: high to low" value="priceDescending" />
+                            </Picker>
+                        </View>
+                    </>
+                }
+                ListEmptyComponent={
+                    <>
+                        {loading && <ActivityIndicator style={styles.status} size="large" color="#946A00" accessibilityLabel="Loading products" />}
+                        {error ? (
+                            <View style={styles.status}>
+                                <Text style={styles.message} accessibilityRole="alert">{error}</Text>
+                                <Pressable style={styles.retryButton} onPress={retry} disabled={loading || refreshing} accessibilityRole="button">
+                                    <Text style={styles.retryText}>Try again</Text>
+                                </Pressable>
+                            </View>
+                        ) : null}
+                        {!loading && !error && products.length === 0 && (
+                            <Text style={[styles.status, styles.message]}>
+                                {categories.length === 0 ? 'No products available.' : 'No products match your search and category.'}
                             </Text>
+                        )}
+                    </>
+                }
+                ListFooterComponent={
+                    <>
+                        {loadingMore && <ActivityIndicator style={styles.status} size="large" color="#946A00" accessibilityLabel="Loading more products" />}
+                        {pageError ? (
+                            <View style={styles.status}>
+                                <Text style={styles.message} accessibilityRole="alert">{pageError}</Text>
+                                <Pressable style={styles.retryButton} onPress={loadMore} disabled={loadingMore || loading || refreshing} accessibilityRole="button">
+                                    <Text style={styles.retryText}>Try again</Text>
+                                </Pressable>
+                            </View>
+                        ) : null}
+                    </>
+                }
+                renderItem={({ item: product }) => (
+                    <Link href={{ pathname: '/catalog/[productId]', params: { productId: product._id } }} asChild>
+                        <Pressable style={styles.card} accessibilityRole="button" accessibilityLabel={`View ${product.brand} ${product.model}`}>
+                            <View style={styles.imageFrame}>
+                                {product.images?.[0] ? <Image
+                                    source={{ uri: product.images[0] }}
+                                    style={styles.productImage}
+                                    resizeMode="contain"
+                                    accessibilityLabel={`${product.brand} ${product.model}`}
+                                /> : <Text style={styles.message}>No image available</Text>}
+                            </View>
+                            <View style={styles.productInfo}>
+                                <Text style={styles.productName}>{product.brand} {product.model}</Text>
+                                <Text style={styles.price}>{product.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</Text>
+                            </View>
                         </Pressable>
-                    ))}
-                </View>
-
-                <View style={styles.sortControl}>
-                    <Picker
-                        selectedValue={sortOrder}
-                        onValueChange={setSortOrder}
-                        style={styles.sortPicker}
-                        mode="dropdown"
-                        dropdownIconColor="#946A00"
-                        accessibilityLabel="Sort products"
-                    >
-                        <Picker.Item label="Default" value="default" />
-                        <Picker.Item label="Price: low to high" value="priceAscending" />
-                        <Picker.Item label="Price: high to low" value="priceDescending" />
-                    </Picker>
-                </View>
-
-                {loading && <ActivityIndicator style={styles.status} size="large" color="#946A00" accessibilityLabel="Loading products" />}
-                {error ? (
-                    <View style={styles.status}>
-                        <Text style={styles.message} accessibilityRole="alert">{error}</Text>
-                        <Pressable style={styles.retryButton} onPress={retry} disabled={loading || refreshing} accessibilityRole="button">
-                            <Text style={styles.retryText}>Try again</Text>
-                        </Pressable>
-                    </View>
-                ) : null}
-                {!loading && !error && filteredProducts.length === 0 && (
-                    <Text style={[styles.status, styles.message]}>
-                        {products.length === 0 ? 'No products available.' : 'No products match your search and category.'}
-                    </Text>
+                    </Link>
                 )}
-                {!loading && !error && <View style={styles.grid}>
-                    {sortedProducts.map((product) => (
-                        <Link key={product._id} href={{ pathname: '/catalog/[productId]', params: { productId: product._id } }} asChild>
-                            <Pressable style={styles.card} accessibilityRole="button" accessibilityLabel={`View ${product.brand} ${product.model}`}>
-                                <View style={styles.imageFrame}>
-                                    {product.images?.[0] ? <Image
-                                        source={{ uri: product.images[0] }}
-                                        style={styles.productImage}
-                                        resizeMode="contain"
-                                        accessibilityLabel={`${product.brand} ${product.model}`}
-                                    /> : <Text style={styles.message}>No image available</Text>}
-                                </View>
-                                <View style={styles.productInfo}>
-                                    <Text style={styles.productName}>{product.brand} {product.model}</Text>
-                                    <Text style={styles.price}>{product.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</Text>
-                                </View>
-                            </Pressable>
-                        </Link>
-                    ))}
-                </View>}
-            </ScrollView>
+            />
         </SafeAreaView>
     );
 }
@@ -387,10 +458,10 @@ const styles = StyleSheet.create({
         color: '#333333',
     },
     grid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
         justifyContent: 'space-between',
-        rowGap: 12,
+    },
+    rowSeparator: {
+        height: 12,
     },
     card: {
         width: '48%',
