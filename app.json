@@ -1,24 +1,28 @@
 {
   "expo": {
     "name": "scStore",
-    "slug": "scStore",
+    "slug": "sc-store-mobile",
     "scheme": "scstoremobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/etm-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.eternalmeg.scstore",
+      "versionCode": 1,
       "permissions": [
         "android.permission.CAMERA"
       ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#1F1F1F",
+        "foregroundImage": "./assets/etm-adaptive-foreground.png"
       }
     },
     "web": {
@@ -35,6 +39,17 @@
           "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "82aacb84-f5f8-4ff4-9806-072444f64a3a"
+      }
+    },
+    "owner": "eternalmeg"
   }
 }
