@@ -124,17 +124,58 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: '#FFFFFF' },
-    keyboardArea: { flex: 1 },
-    scroll: { flex: 1 },
-    content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 48 },
-    header: { alignItems: 'flex-start', marginBottom: 28 },
-    brandBlock: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
-    logo: { width: (40 * 398) / 258, height: 40, flexShrink: 0 },
-    brandName: { fontSize: 20, fontWeight: '700', color: '#222222', flexShrink: 1 },
-    title: { alignSelf: 'flex-start', marginTop: 24, fontSize: 28, fontWeight: '700', color: '#222222' },
-    form: { gap: 16 },
-    label: { fontSize: 14, fontWeight: '600', color: '#666666', marginBottom: 6 },
+    screen: {
+        flex: 1,
+        backgroundColor: '#FFFFFF',
+    },
+    keyboardArea: {
+        flex: 1,
+    },
+    scroll: {
+        flex: 1,
+    },
+    content: {
+        paddingHorizontal: 16,
+        paddingTop: 16,
+        paddingBottom: 48,
+    },
+    header: {
+        alignItems: 'flex-start',
+        marginBottom: 28,
+    },
+    brandBlock: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        flexShrink: 1,
+    },
+    logo: {
+        width: (40 * 398) / 258,
+        height: 40,
+        flexShrink: 0,
+    },
+    brandName: {
+        fontSize: 20,
+        fontWeight: '700',
+        color: '#222222',
+        flexShrink: 1,
+    },
+    title: {
+        alignSelf: 'flex-start',
+        marginTop: 24,
+        fontSize: 28,
+        fontWeight: '700',
+        color: '#222222',
+    },
+    form: {
+        gap: 16,
+    },
+    label: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#666666',
+        marginBottom: 6,
+    },
     input: {
         minHeight: 48,
         paddingHorizontal: 12,
@@ -158,9 +199,30 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         backgroundColor: '#222222',
     },
-    loginButtonText: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' },
-    disabledButton: { opacity: 0.65 },
-    error: { marginTop: 16, fontSize: 14, lineHeight: 22, color: '#B42318' },
-    accountPrompt: { marginTop: 20, fontSize: 14, lineHeight: 22, color: '#666666', textAlign: 'center' },
-    createAccount: { fontWeight: '600', color: '#946A00' },
+    loginButtonText: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: '#FFFFFF',
+        textAlign: 'center',
+    },
+    disabledButton: {
+        opacity: 0.65,
+    },
+    error: {
+        marginTop: 16,
+        fontSize: 14,
+        lineHeight: 22,
+        color: '#B42318',
+    },
+    accountPrompt: {
+        marginTop: 20,
+        fontSize: 14,
+        lineHeight: 22,
+        color: '#666666',
+        textAlign: 'center',
+    },
+    createAccount: {
+        fontWeight: '600',
+        color: '#946A00',
+    },
 });

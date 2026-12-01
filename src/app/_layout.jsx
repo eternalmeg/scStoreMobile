@@ -57,9 +57,37 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#FFFFFF', gap: 16 },
-    title: { fontSize: 22, fontWeight: '700', color: '#222222', textAlign: 'center' },
-    message: { fontSize: 16, lineHeight: 24, color: '#666666', textAlign: 'center' },
-    button: { minHeight: 52, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 12, backgroundColor: '#222222', justifyContent: 'center' },
-    buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+    screen: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 24,
+        backgroundColor: '#FFFFFF',
+        gap: 16,
+    },
+    title: {
+        fontSize: 22,
+        fontWeight: '700',
+        color: '#222222',
+        textAlign: 'center',
+    },
+    message: {
+        fontSize: 16,
+        lineHeight: 24,
+        color: '#666666',
+        textAlign: 'center',
+    },
+    button: {
+        minHeight: 52,
+        paddingHorizontal: 24,
+        paddingVertical: 14,
+        borderRadius: 12,
+        backgroundColor: '#222222',
+        justifyContent: 'center',
+    },
+    buttonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '700',
+    },
 });
