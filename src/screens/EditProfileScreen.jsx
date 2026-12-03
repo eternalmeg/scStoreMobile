@@ -6,6 +6,7 @@ import { Link, router, useIsFocused } from 'expo-router';
 import { useAuth } from '../context/useAuth';
 import * as profileService from '../services/profileService';
 import * as cloudinaryService from '../services/cloudinaryService';
+import BackButton from '../components/BackButton';
 
 export default function EditProfileScreen() {
     const { user, token, updateProfile } = useAuth();
@@ -231,11 +232,7 @@ export default function EditProfileScreen() {
                     keyboardDismissMode="on-drag"
                 >
                     <View style={styles.header}>
-                        <Link href="/profile" dismissTo asChild>
-                            <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="Back to Profile" hitSlop={12}>
-                                <Text style={styles.backArrow}>←</Text>
-                            </Pressable>
-                        </Link>
+                        <BackButton href="/profile" disabled={busy} accessibilityLabel="Back to Profile" />
                         <Text style={styles.headerTitle} accessibilityRole="header">Edit profile</Text>
                     </View>
 
@@ -377,11 +374,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        marginBottom: 24,
-    },
-    backArrow: {
-        fontSize: 28,
-        color: '#333333',
+        minHeight: 48,
+        marginTop: -8,
+        marginBottom: 16,
     },
     headerTitle: {
         flexShrink: 1,

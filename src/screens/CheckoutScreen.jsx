@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { useAuth } from '../context/useAuth';
 import { useCart } from '../context/useCart';
+import BackButton from '../components/BackButton';
 
 function formatPrice(price) {
     return `${price.toLocaleString('en-US', {
@@ -68,11 +69,7 @@ export default function CheckoutScreen() {
                     keyboardDismissMode="on-drag"
                 >
                     <View style={styles.header}>
-                        <Link href="/cart" dismissTo asChild>
-                            <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="Back to Cart" hitSlop={12}>
-                                <Text style={styles.backArrow}>‹</Text>
-                            </Pressable>
-                        </Link>
+                        <BackButton href="/cart" disabled={busy} accessibilityLabel="Back to Cart" />
                         <Text style={styles.title} accessibilityRole="header">Checkout</Text>
                     </View>
 
@@ -256,12 +253,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        marginBottom: 28,
-    },
-    backArrow: {
-        fontSize: 32,
-        lineHeight: 36,
-        color: '#333333',
+        minHeight: 48,
+        marginTop: -6,
+        marginBottom: 22,
     },
     title: {
         fontSize: 20,

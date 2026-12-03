@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../context/useAuth';
 import * as reviewService from '../services/reviewService';
+import BackButton from '../components/BackButton';
 
 const stars = [1, 2, 3, 4, 5];
 
@@ -132,11 +133,7 @@ export default function ReviewsScreen() {
         <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
                 <View style={styles.header}>
-                    <Link href={{ pathname: '/catalog/[productId]', params: { productId } }} dismissTo asChild>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Back to product" hitSlop={12}>
-                            <Text style={styles.backArrow}>←</Text>
-                        </Pressable>
-                    </Link>
+                    <BackButton href={{ pathname: '/catalog/[productId]', params: { productId } }} accessibilityLabel="Back to product" />
                     <Text style={styles.headerTitle} accessibilityRole="header">Reviews</Text>
                 </View>
 
@@ -308,11 +305,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        marginBottom: 20,
-    },
-    backArrow: {
-        fontSize: 28,
-        color: '#333333',
+        minHeight: 48,
+        marginTop: -8,
+        marginBottom: 12,
     },
     headerTitle: {
         flexShrink: 1,

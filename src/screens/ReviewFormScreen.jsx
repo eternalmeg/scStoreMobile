@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../context/useAuth';
+import BackButton from '../components/BackButton';
 import * as productService from '../services/productService';
 import * as reviewService from '../services/reviewService';
 import * as cloudinaryService from '../services/cloudinaryService';
@@ -244,11 +245,7 @@ export default function ReviewFormScreen() {
                     keyboardDismissMode="on-drag"
                 >
                     <View style={styles.header}>
-                        <Link href={reviewsRoute} dismissTo asChild>
-                            <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="Back to Reviews" hitSlop={12}>
-                                <Text style={styles.backArrow}>←</Text>
-                            </Pressable>
-                        </Link>
+                        <BackButton href={reviewsRoute} disabled={busy} accessibilityLabel="Back to Reviews" />
                         <Text style={styles.headerTitle} accessibilityRole="header">
                             {isEditing ? 'Edit review' : 'Write a review'}
                         </Text>
@@ -398,11 +395,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        marginBottom: 20,
-    },
-    backArrow: {
-        fontSize: 28,
-        color: '#333333',
+        minHeight: 48,
+        marginTop: -8,
+        marginBottom: 12,
     },
     headerTitle: {
         flexShrink: 1,

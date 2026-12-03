@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as reviewService from '../services/reviewService';
 import { useCart } from '../context/useCart';
+import { useAuth } from '../context/useAuth';
+import BackButton from '../components/BackButton';
 
 const stars = [1, 2, 3, 4, 5];
 
@@ -12,6 +15,7 @@ export default function ProductDetailsScreen() {
     const [galleryWidth, setGalleryWidth] = useState(0);
     const [activeImage, setActiveImage] = useState(0);
     const { productId } = useLocalSearchParams();
+    const { token } = useAuth();
     const isFocused = useIsFocused();
     const [product, setProduct] = useState(null);
     const [reviews, setReviews] = useState([]);
@@ -112,11 +116,7 @@ export default function ProductDetailsScreen() {
         <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
                 <View style={styles.header}>
-                    <Link href="/catalog" dismissTo asChild>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Back to Catalog" hitSlop={12}>
-                            <Text style={styles.backArrow}>←</Text>
-                        </Pressable>
-                    </Link>
+                    <BackButton href="/catalog" accessibilityLabel="Back to Catalog" />
                     <Text style={styles.headerTitle} accessibilityRole="header">
                         Product details
                     </Text>
@@ -228,6 +228,13 @@ export default function ProductDetailsScreen() {
                         <Text style={styles.sectionTitle} accessibilityRole="header">Reviews ({reviews.length})</Text>
                         <Link href={{ pathname: '/catalog/[productId]/reviews', params: { productId: product._id, productName: name } }} style={styles.seeAll}>See all ›</Link>
                     </View>
+
+                    <Link href={{ pathname: '/catalog/[productId]/review-form', params: { productId: product._id, productName: name } }} asChild>
+                        <Pressable style={styles.writeReviewButton} disabled={!token} accessibilityRole="button" accessibilityState={{ disabled: !token }}>
+                            <Ionicons name="create-outline" size={20} color="#946A00" />
+                            <Text style={styles.writeReviewText}>Write a review</Text>
+                        </Pressable>
+                    </Link>
 
                     {latestReview ? (
                         <View>
@@ -404,11 +411,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        marginBottom: 20,
-    },
-    backArrow: {
-        fontSize: 28,
-        color: '#333333',
+        minHeight: 48,
+        marginTop: -8,
+        marginBottom: 12,
     },
     headerTitle: {
         flexShrink: 1,
@@ -546,6 +551,26 @@ const styles = StyleSheet.create({
     },
     seeAll: {
         fontSize: 14,
+        color: '#946A00',
+    },
+    writeReviewButton: {
+        width: '100%',
+        minHeight: 48,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        marginBottom: 16,
+        borderWidth: 1,
+        borderColor: '#946A00',
+        borderRadius: 10,
+        backgroundColor: 'transparent',
+    },
+    writeReviewText: {
+        fontSize: 16,
+        fontWeight: '600',
         color: '#946A00',
     },
     reviewComment: {
