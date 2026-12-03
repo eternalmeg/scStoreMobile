@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Pressable, Sc
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { useAuth } from '../context/useAuth';
+import { isValidEmail } from '../utils/emailValidation';
 
 export default function RegisterScreen() {
     const { register } = useAuth();
@@ -45,18 +46,19 @@ export default function RegisterScreen() {
             setError('Last name must be between 2 and 20 characters.');
             return;
         }
-        if (userData.email.length < 8 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userData.email)) {
-            setError('Enter a valid email address with at least 8 characters.');
+        if (!isValidEmail(userData.email)) {
+            setError('Enter a valid email address.');
             return;
         }
         if (!userData.phone) {
             setError('Phone is required.');
             return;
         }
-        if (userData.phone.length < 9) {
-            setError('Phone must contain at least 9 characters.');
+        if (!/^\+?[0-9]{9,15}$/.test(userData.phone)) {
+            setError('Enter a valid phone number (9–15 digits).');
             return;
         }
+
         if (!password.trim()) {
             setError('Password is required.');
             return;

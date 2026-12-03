@@ -28,6 +28,7 @@ export default function EditProfileScreen() {
     const [needsSettings, setNeedsSettings] = useState(false);
     const saving = useRef(false);
     const picking = useRef(false);
+    const originalPhone = useRef('');
     const operationId = useRef(0);
 
     useEffect(() => {
@@ -52,6 +53,7 @@ export default function EditProfileScreen() {
                 setFirstName(profile.firstName);
                 setLastName(profile.lastName);
                 setPhone(profile.phone);
+                originalPhone.current = profile.phone;
                 setEmail(profile.email);
                 if (profile.avatarUrl) {
                     setPhoto({ uri: profile.avatarUrl, uploadedUrl: profile.avatarUrl });
@@ -171,7 +173,7 @@ export default function EditProfileScreen() {
         }
         Keyboard.dismiss();
         setError('');
-        const data = { firstName: firstName.trim(), lastName: lastName.trim(), phone: phone.trim() };
+        const data = { firstName: firstName.trim(), lastName: lastName.trim() };
         if (data.firstName.length < 2 || data.firstName.length > 20) {
             setError('First name must be between 2 and 20 characters.');
             return;
@@ -180,9 +182,17 @@ export default function EditProfileScreen() {
             setError('Last name must be between 2 and 20 characters.');
             return;
         }
-        if (data.phone.length < 9) {
-            setError('Phone must contain at least 9 characters.');
-            return;
+        const newPhone = phone.trim();
+        if (newPhone !== originalPhone.current.trim()) {
+            if (!newPhone) {
+                setError('Phone is required.');
+                return;
+            }
+            if (!/^\+?[0-9]{9,15}$/.test(newPhone)) {
+                setError('Enter a valid phone number (9–15 digits).');
+                return;
+            }
+            data['phone'] = newPhone;
         }
         saving.current = true;
         setSubmitting(true);

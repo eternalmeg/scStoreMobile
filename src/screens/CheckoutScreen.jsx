@@ -39,8 +39,12 @@ export default function CheckoutScreen() {
             setFormError('Full name must be between 2 and 100 characters.');
             return;
         }
-        if (delivery.phone.length < 9 || delivery.phone.length > 30) {
-            setFormError('Phone must be between 9 and 30 characters.');
+        if (!delivery.phone) {
+            setFormError('Phone is required.');
+            return;
+        }
+        if (!/^\+?[0-9]{9,15}$/.test(delivery.phone)) {
+            setFormError('Enter a valid phone number (9–15 digits).');
             return;
         }
         if (delivery.city.length < 2 || delivery.city.length > 100) {
